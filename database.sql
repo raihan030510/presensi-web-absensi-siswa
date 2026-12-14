@@ -1,37 +1,20 @@
--- =====================================================
--- database.sql  |  Aplikasi Presensi Absensi Siswa
--- Nama database : db_presensi_c  (sesuai config/koneksi.php)
--- Cara pakai    : phpMyAdmin > tab Import > pilih file ini > Go
--- =====================================================
-
 CREATE DATABASE IF NOT EXISTS `db_presensi_c` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE `db_presensi_c`;
 
-SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS `pengajuan_izin`;
-DROP TABLE IF EXISTS `presensi`;
-DROP TABLE IF EXISTS `users`;
-DROP TABLE IF EXISTS `tahun_ajaran`;
-DROP TABLE IF EXISTS `kelas`;
-SET FOREIGN_KEY_CHECKS = 1;
-
--- ---------- Tabel kelas ----------
-CREATE TABLE `kelas` (
+CREATE TABLE IF NOT EXISTS `kelas` (
   `id_kelas`   INT(11) NOT NULL AUTO_INCREMENT,
   `nama_kelas` VARCHAR(50) NOT NULL,
   PRIMARY KEY (`id_kelas`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- ---------- Tabel tahun_ajaran ----------
-CREATE TABLE `tahun_ajaran` (
+CREATE TABLE IF NOT EXISTS `tahun_ajaran` (
   `id_ta`      INT(11) NOT NULL AUTO_INCREMENT,
-  `nama_tahun` VARCHAR(20) NOT NULL,
-  `status`     ENUM('Aktif','Nonaktif') NOT NULL DEFAULT 'Nonaktif',
+  `nama_tahun` VARCHAR(20) DEFAULT NULL,
+  `status`     VARCHAR(20) NOT NULL DEFAULT 'Nonaktif',
   PRIMARY KEY (`id_ta`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- ---------- Tabel users ----------
-CREATE TABLE `users` (
+CREATE TABLE IF NOT EXISTS `users` (
   `id_user`      INT(11) NOT NULL AUTO_INCREMENT,
   `nama_lengkap` VARCHAR(100) NOT NULL,
   `username`     VARCHAR(50) NOT NULL,
@@ -44,8 +27,7 @@ CREATE TABLE `users` (
   CONSTRAINT `fk_users_kelas` FOREIGN KEY (`id_kelas`) REFERENCES `kelas` (`id_kelas`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- ---------- Tabel presensi ----------
-CREATE TABLE `presensi` (
+CREATE TABLE IF NOT EXISTS `presensi` (
   `id_presensi` INT(11) NOT NULL AUTO_INCREMENT,
   `id_siswa`    INT(11) NOT NULL,
   `id_ta`       INT(11) NOT NULL,
@@ -58,8 +40,7 @@ CREATE TABLE `presensi` (
   CONSTRAINT `fk_presensi_ta` FOREIGN KEY (`id_ta`) REFERENCES `tahun_ajaran` (`id_ta`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- ---------- Tabel pengajuan_izin ----------
-CREATE TABLE `pengajuan_izin` (
+CREATE TABLE IF NOT EXISTS `pengajuan_izin` (
   `id_izin`         INT(11) NOT NULL AUTO_INCREMENT,
   `id_siswa`        INT(11) NOT NULL,
   `tanggal_izin`    DATE NOT NULL,
@@ -72,49 +53,87 @@ CREATE TABLE `pengajuan_izin` (
   CONSTRAINT `fk_izin_siswa` FOREIGN KEY (`id_siswa`) REFERENCES `users` (`id_user`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- =====================================================
--- DATA SAMPEL
--- Akun uji (username / password):
---   admin     / admin123      (Admin)
---   guru      / guru123       (Guru - XI PPLG 1)
---   walikelas / walikelas123  (Wali Kelas - XI PPLG 1)
---   siswa     / siswa123      (Siswa - XI PPLG 1)
---   raihan    / raihan123     (Siswa - XI PPLG 1)
---   rehan     / rehan123      (Siswa - XI PPLG 1)
--- Password di bawah disimpan dalam bentuk hash bcrypt (password_hash PHP).
--- =====================================================
+-- ---------- DATA SAMPEL (hanya ditambahkan jika belum ada) ----------
+-- Akun uji (username / password) yang akan dibuat jika belum ada:
+--   admin / admin123, guru / guru123, walikelas / walikelas123,
+--   siswa / siswa123, rehan / rehan123, raihan / raihan123
 
-INSERT INTO `kelas` (`id_kelas`, `nama_kelas`) VALUES
-(1, 'XI PPLG 1'),
-(2, 'XI PPLG 2');
+INSERT INTO `kelas` (`nama_kelas`)
+SELECT 'XI PPLG 1' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `kelas` WHERE `nama_kelas`='XI PPLG 1');
+INSERT INTO `kelas` (`nama_kelas`)
+SELECT 'XI PPLG 2' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `kelas` WHERE `nama_kelas`='XI PPLG 2');
 
-INSERT INTO `tahun_ajaran` (`id_ta`, `nama_tahun`, `status`) VALUES
-(1, '2026/2027', 'Aktif');
+INSERT INTO `tahun_ajaran` (`status`)
+SELECT 'Aktif' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `tahun_ajaran` WHERE `status`='Aktif');
 
-INSERT INTO `users` (`id_user`, `nama_lengkap`, `username`, `password`, `role`, `id_kelas`) VALUES
-(1, 'Admin Kurikulum', 'admin', '$2y$10$l7x5k/xIRRtgk4MPbyTVV.BPChLrq8OktsGfrWdW3uy7LmD8OLXmW', 'admin', NULL),
-(2, 'Budi Santoso, S.Kom', 'guru', '$2y$10$VNhJb6NtAif8Ol4wWST57.UnwFCqV3Spgt8LNQFJ2Sow/8pa.0et.', 'guru', 1),
-(3, 'mam ari', 'walikelas', '$2y$10$UNFP1XqOp2.YSOZPOaWrYObHs9WE3QWgFYtTPuHfUSjVVJ2YOPS4a', 'guru', 1),
-(4, 'Ahmad Siswa', 'siswa', '$2y$10$a8eDiXoPPzsJo7nK43p8Dubz47T4QLg1RrVB1/s6PtsWOvN5R8Plq', 'siswa', 1),
-(5, 'rehan', 'rehan', '$2y$10$teXJ1yDQO4gXiYH/NX2N5e35h6KVFUqurbn9jeQwI/qz4laPcfpF6', 'siswa', 1),
-(6, 'Muhammad Raihan Chalid', 'raihan', '$2y$10$nLVmmKbB/fP7ELxnIPlPFu0wr5xUYaW6kLkd.PIf3tzMYER6AGfhm', 'siswa', 1);
+INSERT INTO `users` (`nama_lengkap`,`username`,`password`,`role`,`id_kelas`)
+SELECT 'Admin Kurikulum','admin','$2y$10$l7x5k/xIRRtgk4MPbyTVV.BPChLrq8OktsGfrWdW3uy7LmD8OLXmW','admin',NULL FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `username`='admin');
 
-INSERT INTO `presensi` (`id_siswa`, `id_ta`, `tanggal`, `status`) VALUES
-(4, 1, '2026-12-08', 'Hadir'),
-(5, 1, '2026-12-08', 'Hadir'),
-(6, 1, '2026-12-08', 'Hadir'),
-(4, 1, '2026-12-09', 'Hadir'),
-(5, 1, '2026-12-09', 'Sakit'),
-(6, 1, '2026-12-09', 'Hadir'),
-(4, 1, '2026-12-10', 'Hadir'),
-(5, 1, '2026-12-10', 'Hadir'),
-(6, 1, '2026-12-10', 'Alpa'),
-(4, 1, '2026-12-11', 'Izin'),
-(5, 1, '2026-12-11', 'Hadir'),
-(6, 1, '2026-12-11', 'Hadir');
+INSERT INTO `users` (`nama_lengkap`,`username`,`password`,`role`,`id_kelas`)
+SELECT 'Budi Santoso, S.Kom','guru','$2y$10$VNhJb6NtAif8Ol4wWST57.UnwFCqV3Spgt8LNQFJ2Sow/8pa.0et.','guru',(SELECT id_kelas FROM kelas WHERE nama_kelas='XI PPLG 1' LIMIT 1) FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `username`='guru');
 
--- bukti_foto hanya nama contoh; tautan foto akan rusak kecuali berkas ada di assets/uploads/
-INSERT INTO `pengajuan_izin` (`id_siswa`, `tanggal_izin`, `jenis`, `keterangan`, `bukti_foto`, `status_approval`) VALUES
-(5, '2026-12-02', 'Izin', 'demam', 'contoh_bukti.jpg', 'Pending'),
-(5, '2026-12-02', 'Sakit', 'demam', 'contoh_bukti.jpg', 'Pending'),
-(6, '2026-12-14', 'Izin', 'push ml', 'contoh_bukti.jpg', 'Pending');
+INSERT INTO `users` (`nama_lengkap`,`username`,`password`,`role`,`id_kelas`)
+SELECT 'mam ari','walikelas','$2y$10$UNFP1XqOp2.YSOZPOaWrYObHs9WE3QWgFYtTPuHfUSjVVJ2YOPS4a','guru',(SELECT id_kelas FROM kelas WHERE nama_kelas='XI PPLG 1' LIMIT 1) FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `username`='walikelas');
+
+INSERT INTO `users` (`nama_lengkap`,`username`,`password`,`role`,`id_kelas`)
+SELECT 'Ahmad Siswa','siswa','$2y$10$a8eDiXoPPzsJo7nK43p8Dubz47T4QLg1RrVB1/s6PtsWOvN5R8Plq','siswa',(SELECT id_kelas FROM kelas WHERE nama_kelas='XI PPLG 1' LIMIT 1) FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `username`='siswa');
+
+INSERT INTO `users` (`nama_lengkap`,`username`,`password`,`role`,`id_kelas`)
+SELECT 'rehan','rehan','$2y$10$teXJ1yDQO4gXiYH/NX2N5e35h6KVFUqurbn9jeQwI/qz4laPcfpF6','siswa',(SELECT id_kelas FROM kelas WHERE nama_kelas='XI PPLG 1' LIMIT 1) FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `username`='rehan');
+
+INSERT INTO `users` (`nama_lengkap`,`username`,`password`,`role`,`id_kelas`)
+SELECT 'Muhammad Raihan Chalid','raihan','$2y$10$nLVmmKbB/fP7ELxnIPlPFu0wr5xUYaW6kLkd.PIf3tzMYER6AGfhm','siswa',(SELECT id_kelas FROM kelas WHERE nama_kelas='XI PPLG 1' LIMIT 1) FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `username`='raihan');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-08','Hadir' FROM `users` us
+WHERE us.username='siswa' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-08');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-08','Hadir' FROM `users` us
+WHERE us.username='rehan' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-08');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-08','Hadir' FROM `users` us
+WHERE us.username='raihan' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-08');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-09','Hadir' FROM `users` us
+WHERE us.username='siswa' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-09');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-09','Sakit' FROM `users` us
+WHERE us.username='rehan' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-09');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-09','Hadir' FROM `users` us
+WHERE us.username='raihan' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-09');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-10','Hadir' FROM `users` us
+WHERE us.username='siswa' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-10');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-10','Hadir' FROM `users` us
+WHERE us.username='rehan' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-10');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-10','Alpa' FROM `users` us
+WHERE us.username='raihan' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-10');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-11','Izin' FROM `users` us
+WHERE us.username='siswa' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-11');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-11','Hadir' FROM `users` us
+WHERE us.username='rehan' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-11');
+
+INSERT INTO `presensi` (`id_siswa`,`id_ta`,`tanggal`,`status`)
+SELECT us.id_user,(SELECT id_ta FROM tahun_ajaran WHERE status='Aktif' LIMIT 1),'2026-12-11','Hadir' FROM `users` us
+WHERE us.username='raihan' AND NOT EXISTS (SELECT 1 FROM `presensi` p WHERE p.id_siswa=us.id_user AND p.tanggal='2026-12-11');
